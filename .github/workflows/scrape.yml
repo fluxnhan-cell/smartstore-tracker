@@ -18,11 +18,15 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Chrome 설치
-        uses: browser-actions/setup-chrome@v1
-
       - name: 패키지 설치
-        run: pip install -r requirements.txt
+        run: pip install selenium requests beautifulsoup4
+
+      - name: Chrome & ChromeDriver 설치
+        run: |
+          wget -q https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get install -y ./google-chrome-stable_current_amd64.deb
+          CHROME_VER=$(google-chrome --version | grep -oP '\d+' | head -1)
+          pip install undetected-chromedriver==$(pip index versions undetected-chromedriver 2>/dev/null | grep -oP '[\d\.]+' | head -1)
 
       - name: BEST 상품 수집 실행
         run: python smartstore_best.py
@@ -30,4 +34,9 @@ jobs:
       - name: CSV 결과 커밋 & 푸시
         run: |
           git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.nor
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add best_products.csv
+          git diff --cached --quiet || git commit -m "📊 BEST 상품 업데이트 $(date +'%Y-%m-%d')"
+          git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
